@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Post {
+  id        String   @id @default(uuid())
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  embeddings Embedding[]
+  linksFrom  LinkSuggestion[] @relation("SourcePost")
+  linksTo    LinkSuggestion[] @relation("TargetPost")
+}
+
+model Embedding {
+  id        String @id @default(uuid())
+  postId    String
+  vector    String
+
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+}
+
+model LinkSuggestion {
+  id        String   @id @default(uuid())
+  sourceId  String
+  targetId  String
+  anchor    String
+  score     Float
+  status    String   @default("PENDING")
+
+  source Post @relation("SourcePost", fields: [sourceId], references: [id])
+  target Post @relation("TargetPost", fields: [targetId], references: [id])
+
+  @@unique([sourceId, targetId])
+}
+
+model LinkDecision {
+  id          String   @id @default(uuid())
+  linkId      String
+  decision    String
+  createdAt   DateTime @default(now())
+}
